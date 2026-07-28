@@ -1,0 +1,1645 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>대학 연계 SDGs 나노과학 탐구 시뮬레이터 & 대시보드</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            500: '#0284c7',
+                            600: '#0284c7',
+                            700: '#0369a1',
+                            800: '#075985',
+                            900: '#0c4a6e',
+                        },
+                        nanoRed: '#ef4444',
+                        nanoGold: '#d97706',
+                        nanoIron: '#1e293b',
+                        nanoHydro: '#0284c7'
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Chart.js for Spectrophotometer & UV-Vis Curves -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Pretendard:wght@300;400;500;600;700;800&display=swap');
+        body {
+            font-family: 'Pretendard', sans-serif;
+            background-color: #f8fafc;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(226, 232, 240, 0.8);
+        }
+        .glow-hover:hover {
+            box-shadow: 0 10px 25px -5px rgba(14, 165, 233, 0.15);
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="text-slate-800 flex flex-col min-h-screen">
+
+    <!-- Navigation Bar -->
+    <header class="bg-slate-900 text-white sticky top-0 z-40 shadow-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <!-- Brand Title -->
+                <div class="flex items-center space-x-3 cursor-pointer" onclick="switchPage('overview')">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-500 to-blue-600 flex items-center justify-center text-white font-bold text-xl shadow-lg">
+                        <i class="fa-solid fa-flask-vial"></i>
+                    </div>
+                    <div>
+                        <h1 class="font-bold text-lg tracking-tight leading-none text-slate-100">SDGs 나노과학 시뮬레이터</h1>
+                        <p class="text-xs text-slate-400 mt-0.5">대학 실험실 연계 지속가능발전 프로젝트</p>
+                    </div>
+                </div>
+
+                <!-- Navigation Links (Desktop) -->
+                <nav class="hidden md:flex space-x-1 lg:space-x-2 text-sm font-medium">
+                    <button onclick="switchPage('overview')" id="nav-overview" class="nav-btn px-3 py-2 rounded-lg transition-all flex items-center space-x-1.5 text-sky-400 bg-slate-800">
+                        <i class="fa-solid fa-compass"></i> <span>운영계획</span>
+                    </button>
+                    <button onclick="switchPage('exp1')" id="nav-exp1" class="nav-btn px-3 py-2 rounded-lg transition-all flex items-center space-x-1.5 text-slate-300 hover:text-white">
+                        <i class="fa-solid fa-temperature-half text-sky-400"></i> <span>실험1. PNIPAM</span>
+                    </button>
+                    <button onclick="switchPage('exp2')" id="nav-exp2" class="nav-btn px-3 py-2 rounded-lg transition-all flex items-center space-x-1.5 text-slate-300 hover:text-white">
+                        <i class="fa-solid fa-circle-dot text-amber-400"></i> <span>실험2. 금 나노</span>
+                    </button>
+                    <button onclick="switchPage('exp3')" id="nav-exp3" class="nav-btn px-3 py-2 rounded-lg transition-all flex items-center space-x-1.5 text-slate-300 hover:text-white">
+                        <i class="fa-solid fa-magnet text-slate-300"></i> <span>실험3. 자성 산화철</span>
+                    </button>
+                    <button onclick="switchPage('sdgs')" id="nav-sdgs" class="nav-btn px-3 py-2 rounded-lg transition-all flex items-center space-x-1.5 text-slate-300 hover:text-white">
+                        <i class="fa-solid fa-earth-americas text-emerald-400"></i> <span>SDGs 문제해결</span>
+                    </button>
+                </nav>
+
+                <!-- Right Side Action: Teacher Dashboard Button -->
+                <div class="flex items-center space-x-2">
+                    <button onclick="openTeacherAuthModal()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 hover:border-slate-500 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center space-x-1.5 shadow-sm">
+                        <i class="fa-solid fa-user-gear text-amber-400"></i>
+                        <span>교사 관리자</span>
+                    </button>
+
+                    <!-- Mobile Menu Button -->
+                    <button onclick="toggleMobileMenu()" class="md:hidden text-slate-300 hover:text-white p-2">
+                        <i class="fa-solid fa-bars text-xl"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mobile Navigation Menu -->
+        <div id="mobile-menu" class="hidden md:hidden bg-slate-950 border-b border-slate-800 px-4 pt-2 pb-4 space-y-1 text-sm font-medium">
+            <button onclick="switchPage('overview')" class="w-full text-left px-3 py-2 rounded-lg hover:bg-slate-800 text-slate-200">운영계획 & 배경지식</button>
+            <button onclick="switchPage('exp1')" class="w-full text-left px-3 py-2 rounded-lg hover:bg-slate-800 text-sky-400">실험 1. PNIPAM 하이드로젤</button>
+            <button onclick="switchPage('exp2')" class="w-full text-left px-3 py-2 rounded-lg hover:bg-slate-800 text-amber-400">실험 2. 시트르산 환원 금 나노</button>
+            <button onclick="switchPage('exp3')" class="w-full text-left px-3 py-2 rounded-lg hover:bg-slate-800 text-slate-300">실험 3. 자성 산화철(Fe3O4)</button>
+            <button onclick="switchPage('sdgs')" class="w-full text-left px-3 py-2 rounded-lg hover:bg-slate-800 text-emerald-400">SDGs 문제 해결 탐구</button>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- Page 1: Overview & Operational Plan -->
+        <section id="page-overview" class="page-content space-y-6">
+            <div class="bg-gradient-to-r from-slate-900 via-indigo-950 to-blue-900 text-white rounded-3xl p-6 sm:p-10 shadow-xl relative overflow-hidden">
+                <div class="absolute -right-10 -bottom-10 opacity-10 text-9xl font-black select-none pointer-events-none">NANO</div>
+                <div class="relative z-10 max-w-3xl">
+                    <span class="inline-block bg-sky-500/20 text-sky-300 border border-sky-400/30 text-xs font-semibold px-3 py-1 rounded-full mb-3">2026 교육부지정 질문하는학교 & 유네스코학교</span>
+                    <h2 class="text-2xl sm:text-4xl font-extrabold tracking-tight mb-3 leading-tight">대학 실험실 연계 지속가능발전(SDGs) 프로젝트</h2>
+                    <p class="text-slate-300 text-sm sm:text-base mb-6 leading-relaxed">
+                        스마트 나노소재(PNIPAM, 금 나노, 자성 산화철)의 합성 원리를 가상 시뮬레이터로 조작하고, 지속가능발전목표(SDGs) 해결을 위한 창작 및 디자인 탐구를 수행합니다.
+                    </p>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-center">
+                        <div class="bg-white/10 backdrop-blur rounded-2xl p-3.5 border border-white/10">
+                            <div class="text-xs text-slate-300">일시</div>
+                            <div class="text-sm font-bold text-sky-200 mt-1">2026.07.27 ~ 28</div>
+                        </div>
+                        <div class="bg-white/10 backdrop-blur rounded-2xl p-3.5 border border-white/10">
+                            <div class="text-xs text-slate-300">장소</div>
+                            <div class="text-sm font-bold text-sky-200 mt-1">삼육대학교 분석화학실험실</div>
+                        </div>
+                        <div class="bg-white/10 backdrop-blur rounded-2xl p-3.5 border border-white/10">
+                            <div class="text-xs text-slate-300">지도교사/전문가</div>
+                            <div class="text-sm font-bold text-sky-200 mt-1">김현민 교사 / 김기범 교수</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Activity Cards Grid (실험 1, 실험 2, 실험 3, 확장 활동 나란히 배치) -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                <!-- Exp 1 Card -->
+                <div class="glass-card rounded-2xl p-6 border border-slate-200 hover:border-sky-300 transition-all glow-hover flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-4">
+                            <span class="w-10 h-10 rounded-xl bg-sky-100 text-sky-600 flex items-center justify-center font-bold text-lg"><i class="fa-solid fa-temperature-half"></i></span>
+                            <span class="text-xs font-semibold text-slate-400 bg-slate-100 px-2.5 py-1 rounded-full">Day 1 - 13:15</span>
+                        </div>
+                        <h3 class="font-bold text-lg text-slate-800 mb-2">실험 1. 열 반응 PNIPAM 하이드로젤</h3>
+                        <p class="text-xs text-slate-600 leading-relaxed mb-4">
+                            NIPAM 단량체 라디칼 중합 및 가교반응. 32°C 임계점(LCST)에 따른 친수성/소수성 전환과 약물 방출(Smart Gate) 특성 관찰.
+                        </p>
+                    </div>
+                    <button onclick="switchPage('exp1')" class="w-full bg-sky-500 hover:bg-sky-600 text-white text-sm font-semibold py-2.5 rounded-xl transition-all shadow-sm flex items-center justify-center space-x-1.5">
+                        <span>시뮬레이터 실행</span> <i class="fa-solid fa-arrow-right text-xs"></i>
+                    </button>
+                </div>
+
+                <!-- Exp 2 Card -->
+                <div class="glass-card rounded-2xl p-6 border border-slate-200 hover:border-amber-300 transition-all glow-hover flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-4">
+                            <span class="w-10 h-10 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center font-bold text-lg"><i class="fa-solid fa-circle-dot"></i></span>
+                            <span class="text-xs font-semibold text-slate-400 bg-slate-100 px-2.5 py-1 rounded-full">Day 1 - 15:30</span>
+                        </div>
+                        <h3 class="font-bold text-lg text-slate-800 mb-2">실험 2. 시트르산 환원 금 나노입자</h3>
+                        <p class="text-xs text-slate-600 leading-relaxed mb-4">
+                            Au3+ 금 이온 환원 및 Citrate 안정화제 조작. 국소표면플라스몬공명(LSPR)에 따른 루비 붉은색 및 광학 흡광 피크 변화 관찰.
+                        </p>
+                    </div>
+                    <button onclick="switchPage('exp2')" class="w-full bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold py-2.5 rounded-xl transition-all shadow-sm flex items-center justify-center space-x-1.5">
+                        <span>시뮬레이터 실행</span> <i class="fa-solid fa-arrow-right text-xs"></i>
+                    </button>
+                </div>
+
+                <!-- Exp 3 Card -->
+                <div class="glass-card rounded-2xl p-6 border border-slate-200 hover:border-slate-400 transition-all glow-hover flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-4">
+                            <span class="w-10 h-10 rounded-xl bg-slate-200 text-slate-800 flex items-center justify-center font-bold text-lg"><i class="fa-solid fa-magnet"></i></span>
+                            <span class="text-xs font-semibold text-slate-400 bg-slate-100 px-2.5 py-1 rounded-full">Day 2 - 13:15</span>
+                        </div>
+                        <h3 class="font-bold text-lg text-slate-800 mb-2">실험 3. 자성 산화철(Fe3O4) 나노</h3>
+                        <p class="text-xs text-slate-600 leading-relaxed mb-4">
+                            Fe2+ : Fe3+ (1:2 몰비) 염기성 공침 반응. 외부 자석에 의한 자기분리(Magnetic Separation) 및 수질정화/표적치료(Navigator) 응용.
+                        </p>
+                    </div>
+                    <button onclick="switchPage('exp3')" class="w-full bg-slate-800 hover:bg-slate-900 text-white text-sm font-semibold py-2.5 rounded-xl transition-all shadow-sm flex items-center justify-center space-x-1.5">
+                        <span>시뮬레이터 실행</span> <i class="fa-solid fa-arrow-right text-xs"></i>
+                    </button>
+                </div>
+
+                <!-- Extension Activity Card (확장 활동) -->
+                <div class="glass-card rounded-2xl p-6 border border-slate-200 hover:border-emerald-300 transition-all glow-hover flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-4">
+                            <span class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center font-bold text-lg"><i class="fa-solid fa-earth-americas"></i></span>
+                            <span class="text-xs font-semibold text-slate-400 bg-slate-100 px-2.5 py-1 rounded-full">Day 2 - 15:30</span>
+                        </div>
+                        <h3 class="font-bold text-lg text-slate-800 mb-2">확장 활동. SDGs 문제해결</h3>
+                        <p class="text-xs text-slate-600 leading-relaxed mb-4">
+                            3가지 나노소재 특성을 융합하여 지속가능발전목표(SDGs) 달성을 위한 창작 및 디자인 탐구 보고서 작성.
+                        </p>
+                    </div>
+                    <button onclick="switchPage('sdgs')" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold py-2.5 rounded-xl transition-all shadow-sm flex items-center justify-center space-x-1.5">
+                        <span>확장 활동 이동</span> <i class="fa-solid fa-arrow-right text-xs"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Integrated Nanomedicine DDS Diagram -->
+            <div class="glass-card rounded-2xl p-6 border border-slate-200">
+                <h3 class="font-bold text-lg text-slate-900 mb-4 flex items-center space-x-2">
+                    <i class="fa-solid fa-dna text-indigo-600"></i>
+                    <span>스마트 약물 전달 시스템 (Integrated DDS) 3대 나노 요소</span>
+                </h3>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
+                        <div class="text-xs font-bold text-sky-600 uppercase tracking-wide">Component 1. Gatekeeper</div>
+                        <div class="font-bold text-slate-800 text-base mt-1">PNIPAM 하이드로젤</div>
+                        <div class="text-xs text-slate-600 mt-2 leading-relaxed">
+                            온도 32°C 이상 가열 시 수축하여 약물(항암제 등)을 외부로 수용성 쥐어짜기 방출 수행.
+                        </div>
+                    </div>
+                    <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
+                        <div class="text-xs font-bold text-amber-600 uppercase tracking-wide">Component 2. Heater / Sensor</div>
+                        <div class="font-bold text-slate-800 text-base mt-1">금 나노입자 (AuNP)</div>
+                        <div class="text-xs text-slate-600 mt-2 leading-relaxed">
+                            근적외선(NIR) 조사 시 LSPR 현상으로 국소적 발열 반응을 일으켜 PNIPAM Gate의 온도 반응 트리거.
+                        </div>
+                    </div>
+                    <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
+                        <div class="text-xs font-bold text-slate-600 uppercase tracking-wide">Component 3. Navigator</div>
+                        <div class="font-bold text-slate-800 text-base mt-1">자성 산화철 (Fe3O4)</div>
+                        <div class="text-xs text-slate-600 mt-2 leading-relaxed">
+                            외부 자기장을 통해 나노 입자를 암 조직 위치나 오염지역으로 유도 및 고속 자기분리.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Page 2: Experiment 1 - PNIPAM Hydrogel -->
+        <section id="page-exp1" class="page-content hidden space-y-6">
+            <!-- Header -->
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                    <span class="text-xs font-semibold text-sky-600 bg-sky-50 px-2.5 py-1 rounded-full">실험 1</span>
+                    <h2 class="text-xl font-bold text-slate-900 mt-1">열에 반응하는 PNIPAM 하이드로젤 합성 및 특성</h2>
+                    <p class="text-xs text-slate-500 mt-0.5">조작변인: 용액 온도(°C), 가교제(BIS) 함량, 촉매(TEMED) 반응 속도</p>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <span class="text-xs bg-slate-100 text-slate-700 px-3 py-1.5 rounded-lg border">LCST 임계점: <strong class="text-sky-600">32°C</strong></span>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Left Controls Panel (4 cols) -->
+                <div class="lg:col-span-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-5">
+                    <h3 class="font-bold text-slate-800 text-sm border-b pb-2 flex items-center justify-between">
+                        <span><i class="fa-solid fa-sliders text-sky-500 mr-2"></i>조작 변인 설정</span>
+                        <button onclick="resetExp1()" class="text-xs text-slate-400 hover:text-slate-600"><i class="fa-solid fa-rotate-left"></i> 초기화</button>
+                    </h3>
+
+                    <!-- Temperature Slider -->
+                    <div>
+                        <div class="flex justify-between text-xs font-medium text-slate-700 mb-1">
+                            <span>용액 온도 (Temperature)</span>
+                            <span id="exp1-temp-val" class="font-bold text-sky-600">20 °C</span>
+                        </div>
+                        <input type="range" id="exp1-temp" min="15" max="50" value="20" step="1" oninput="updateExp1()" class="w-full accent-sky-500">
+                        <div class="flex justify-between text-[10px] text-slate-400 mt-1">
+                            <span>15°C (친수성/팽윤)</span>
+                            <span class="text-sky-600 font-bold">32°C (LCST)</span>
+                            <span>50°C (소수성/수축)</span>
+                        </div>
+                    </div>
+
+                    <!-- BIS Crosslinker Slider -->
+                    <div>
+                        <div class="flex justify-between text-xs font-medium text-slate-700 mb-1">
+                            <span>가교제 BIS 함량 (Crosslinker)</span>
+                            <span id="exp1-bis-val" class="font-bold text-sky-600">0.10 g</span>
+                        </div>
+                        <input type="range" id="exp1-bis" min="0.02" max="0.30" value="0.10" step="0.02" oninput="updateExp1()" class="w-full accent-sky-500">
+                        <p class="text-[11px] text-slate-500 mt-1">가교밀도가 증가할수록 젤 사슬 간격이 조여져 최대 팽윤량이 감소합니다.</p>
+                    </div>
+
+                    <!-- Dye Release Time -->
+                    <div>
+                        <div class="flex justify-between text-xs font-medium text-slate-700 mb-1">
+                            <span>방출 시간 (Release Time)</span>
+                            <span id="exp1-time-val" class="font-bold text-sky-600">10 분</span>
+                        </div>
+                        <input type="range" id="exp1-time" min="0" max="30" value="10" step="1" oninput="updateExp1()" class="w-full accent-sky-500">
+                    </div>
+
+                    <!-- Readout Box -->
+                    <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-xs space-y-2">
+                        <div class="flex justify-between">
+                            <span class="text-slate-500">고분자 분자 상태:</span>
+                            <span id="exp1-state-text" class="font-bold text-sky-600">친수성 (Hydrophilic)</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-slate-500">하이드로젤 투명도:</span>
+                            <span id="exp1-opacity-text" class="font-bold text-slate-700">투명 (Transparent)</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-slate-500">Rhodamine B 흡광도 (554 nm):</span>
+                            <span id="exp1-abs-text" class="font-bold text-indigo-600">0.120</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Visual Canvas & Graphs (8 cols) -->
+                <div class="lg:col-span-8 space-y-5">
+                    <!-- Visual Canvas -->
+                    <div class="bg-slate-900 rounded-2xl p-4 border border-slate-800 shadow-md relative overflow-hidden">
+                        <div class="flex items-center justify-between mb-3 text-xs text-slate-300">
+                            <span class="font-semibold text-slate-200"><i class="fa-solid fa-eye text-sky-400 mr-1.5"></i>PNIPAM 3D 분자/젤 수축 시각화</span>
+                            <span id="exp1-status-badge" class="bg-sky-500/20 text-sky-300 px-2.5 py-0.5 rounded-full border border-sky-400/30">팽윤 상태 (&lt; 32°C)</span>
+                        </div>
+                        <div class="h-64 sm:h-72 w-full relative flex items-center justify-center bg-slate-950/80 rounded-xl border border-slate-800/80">
+                            <canvas id="exp1-canvas" class="w-full h-full"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- UV-Vis Chart & Swelling Ratio -->
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                        <h4 class="font-bold text-xs text-slate-700 mb-2 flex items-center justify-between">
+                            <span><i class="fa-solid fa-chart-line text-sky-500 mr-1.5"></i>Rhodamine B 방출 UV-Vis 흡광 스펙트럼 (554 nm)</span>
+                        </h4>
+                        <div class="h-44">
+                            <canvas id="exp1-chart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Experiment Report Form 1 -->
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                <h3 class="font-bold text-slate-900 text-sm flex items-center space-x-2 border-b pb-3">
+                    <i class="fa-solid fa-pen-to-square text-sky-500"></i>
+                    <span>실험 1 보고서 작성 (생각해 보기 문항)</span>
+                </h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                    <div>
+                        <label class="block font-medium text-slate-700 mb-1">생각해 보기 1-1</label>
+                        <p class="text-[11px] text-slate-500 mb-1">PNIPAM 하이드로젤의 합성 과정에서 APS(과황산암모늄)와 TEMED, BIS의 각각의 역할은 무엇인가?</p>
+                        <textarea id="report1-obs" rows="3" class="w-full p-2.5 rounded-lg border border-slate-300 focus:ring-2 focus:ring-sky-500 outline-none" placeholder="개시제(APS), 촉매(TEMED), 가교제(BIS)의 화학적 작용 및 중합 반응 메커니즘을 작성하세요."></textarea>
+                    </div>
+                    <div>
+                        <label class="block font-medium text-slate-700 mb-1">생각해 보기 1-2</label>
+                        <p class="text-[11px] text-slate-500 mb-1">온도 변화에 따라 PNIPAM 하이드로젤이 투명/불투명 및 팽윤/수축하는 친수성-소수성 상전이(LCST 32°C)의 원리를 설명하시오.</p>
+                        <textarea id="report1-analysis" rows="3" class="w-full p-2.5 rounded-lg border border-slate-300 focus:ring-2 focus:ring-sky-500 outline-none" placeholder="수소결합과 소수성 상호작용, LCST(32°C) 임계점에 따른 구조적 변화를 기술하세요."></textarea>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Page 3: Experiment 2 - Gold Nanoparticles -->
+        <section id="page-exp2" class="page-content hidden space-y-6">
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                    <span class="text-xs font-semibold text-amber-600 bg-amber-50 px-2.5 py-1 rounded-full">실험 2</span>
+                    <h2 class="text-xl font-bold text-slate-900 mt-1">시트르산 환원법을 이용한 금 나노입자(AuNP) 합성</h2>
+                    <p class="text-xs text-slate-500 mt-0.5">조작변인: 시트르산(Trisodium Citrate) 투입량 (mL), 가열 온도, 교반 상태</p>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <span class="text-xs bg-slate-100 text-slate-700 px-3 py-1.5 rounded-lg border">LSPR 최대 흡수: <strong class="text-amber-600">~520 nm</strong></span>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Controls (4 cols) -->
+                <div class="lg:col-span-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-5">
+                    <h3 class="font-bold text-slate-800 text-sm border-b pb-2 flex items-center justify-between">
+                        <span><i class="fa-solid fa-sliders text-amber-500 mr-2"></i>시약 및 환원 변인 조절</span>
+                        <button onclick="resetExp2()" class="text-xs text-slate-400 hover:text-slate-600"><i class="fa-solid fa-rotate-left"></i> 초기화</button>
+                    </h3>
+
+                    <!-- Citrate Amount -->
+                    <div>
+                        <div class="flex justify-between text-xs font-medium text-slate-700 mb-1">
+                            <span>1% Trisodium Citrate 투입량</span>
+                            <span id="exp2-citrate-val" class="font-bold text-amber-600">1.5 mL</span>
+                        </div>
+                        <input type="range" id="exp2-citrate" min="0.3" max="3.0" value="1.5" step="0.1" oninput="updateExp2()" class="w-full accent-amber-500">
+                        <div class="flex justify-between text-[10px] text-slate-400 mt-1">
+                            <span>0.3 mL (입자 큼/응집)</span>
+                            <span>1.5 mL (적정 균일)</span>
+                            <span>3.0 mL (작은 입자)</span>
+                        </div>
+                    </div>
+
+                    <!-- Heating Switch -->
+                    <div>
+                        <label class="block text-xs font-medium text-slate-700 mb-1">가열 상태 (Boiling State)</label>
+                        <div class="grid grid-cols-2 gap-2 text-xs">
+                            <button id="btn-heat-off" onclick="setExp2Heat(false)" class="py-2 rounded-xl border border-slate-300 font-semibold text-slate-600 hover:bg-slate-50">상온 (25°C)</button>
+                            <button id="btn-heat-on" onclick="setExp2Heat(true)" class="py-2 rounded-xl bg-amber-500 text-white font-semibold shadow-sm">100°C 끓임</button>
+                        </div>
+                    </div>
+
+                    <!-- Reaction Time -->
+                    <div>
+                        <div class="flex justify-between text-xs font-medium text-slate-700 mb-1">
+                            <span>반응 진행 시간 (Reaction Time)</span>
+                            <span id="exp2-time-val" class="font-bold text-amber-600">5 분</span>
+                        </div>
+                        <input type="range" id="exp2-time" min="0" max="10" value="5" step="1" oninput="updateExp2()" class="w-full accent-amber-500">
+                    </div>
+
+                    <!-- Readout Box -->
+                    <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-xs space-y-2">
+                        <div class="flex justify-between">
+                            <span class="text-slate-500">예상 입자 평균 직경:</span>
+                            <span id="exp2-size-text" class="font-bold text-slate-800">15 nm</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-slate-500">용액 색상 (Solution Color):</span>
+                            <span id="exp2-color-text" class="font-bold text-rose-600">선명한 루비 붉은색</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-slate-500">LSPR 피크 파장:</span>
+                            <span id="exp2-lambda-text" class="font-bold text-amber-600">520 nm</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Simulation Visual & Charts (8 cols) -->
+                <div class="lg:col-span-8 space-y-5">
+                    <!-- Beaker & Nanoparticle Canvas -->
+                    <div class="bg-slate-900 rounded-2xl p-4 border border-slate-800 shadow-md relative">
+                        <div class="flex items-center justify-between mb-3 text-xs text-slate-300">
+                            <span class="font-semibold text-slate-200"><i class="fa-solid fa-vial text-amber-400 mr-1.5"></i>금 나노입자 반응 비커 및 마이크로 입자 뷰</span>
+                            <span id="exp2-status-badge" class="bg-rose-500/20 text-rose-300 px-2.5 py-0.5 rounded-full border border-rose-400/30">LSPR 공명 반응</span>
+                        </div>
+                        <div class="h-64 sm:h-72 w-full relative flex items-center justify-center bg-slate-950/80 rounded-xl border border-slate-800">
+                            <canvas id="exp2-canvas" class="w-full h-full"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- UV-Vis LSPR Chart -->
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                        <h4 class="font-bold text-xs text-slate-700 mb-2">
+                            <i class="fa-solid fa-chart-area text-amber-500 mr-1.5"></i>UV-Vis 흡광 스펙트럼 (국소표면플라스몬공명 LSPR)
+                        </h4>
+                        <div class="h-44">
+                            <canvas id="exp2-chart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Experiment Report Form 2 -->
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                <h3 class="font-bold text-slate-900 text-sm flex items-center space-x-2 border-b pb-3">
+                    <i class="fa-solid fa-pen-to-square text-amber-500"></i>
+                    <span>실험 2 보고서 작성 (생각해 보기 문항)</span>
+                </h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                    <div>
+                        <label class="block font-medium text-slate-700 mb-1">생각해 보기 2-1</label>
+                        <p class="text-[11px] text-slate-500 mb-1">시트르산(Trisodium citrate) 투입량에 따라 금 나노입자의 크기와 용액의 색상이 어떻게 달라지는가?</p>
+                        <textarea id="report2-obs" rows="3" class="w-full p-2.5 rounded-lg border border-slate-300 focus:ring-2 focus:ring-amber-500 outline-none" placeholder="시트르산 양에 따른 핵생성 개수, 입자 크기 및 붉은색~보라색/푸른색 색상 변화 원리를 서술하세요."></textarea>
+                    </div>
+                    <div>
+                        <label class="block font-medium text-slate-700 mb-1">생각해 보기 2-2</label>
+                        <p class="text-[11px] text-slate-500 mb-1">금 나노입자의 국소 표면 플라스몬 공명(LSPR) 현상의 원리와 파장 흡수 스펙트럼 변화에 대해 서술하시오.</p>
+                        <textarea id="report2-analysis" rows="3" class="w-full p-2.5 rounded-lg border border-slate-300 focus:ring-2 focus:ring-amber-500 outline-none" placeholder="자유 전자의 집단 진동 현상(LSPR) 및 입자 크기에 따른 흡수 피크 파장 이동 관계를 서술하세요."></textarea>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Page 4: Experiment 3 - Magnetic Iron Oxide (Fe3O4) -->
+        <section id="page-exp3" class="page-content hidden space-y-6">
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                    <span class="text-xs font-semibold text-slate-700 bg-slate-100 px-2.5 py-1 rounded-full">실험 3</span>
+                    <h2 class="text-xl font-bold text-slate-900 mt-1">자성 산화철(Fe3O4) 나노입자 공침 합성 및 자기분리</h2>
+                    <p class="text-xs text-slate-500 mt-0.5">조작변인: Fe2+ : Fe3+ 몰비, NaOH 적하 및 pH 조절, 외부 자기장(네오디뮴 자석) 거리</p>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <span class="text-xs bg-slate-100 text-slate-700 px-3 py-1.5 rounded-lg border">최적 반응 pH: <strong class="text-slate-900">9.5 ~ 10.0</strong></span>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Controls (4 cols) -->
+                <div class="lg:col-span-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-5">
+                    <h3 class="font-bold text-slate-800 text-sm border-b pb-2 flex items-center justify-between">
+                        <span><i class="fa-solid fa-sliders text-slate-600 mr-2"></i>공침 및 자기분리 조절</span>
+                        <button onclick="resetExp3()" class="text-xs text-slate-400 hover:text-slate-600"><i class="fa-solid fa-rotate-left"></i> 초기화</button>
+                    </h3>
+
+                    <!-- Fe2+ : Fe3+ Ratio -->
+                    <div>
+                        <div class="flex justify-between text-xs font-medium text-slate-700 mb-1">
+                            <span>Fe2+ : Fe3+ 몰비 (이상적 비 1:2)</span>
+                            <span id="exp3-ratio-val" class="font-bold text-slate-900">1 : 2.0</span>
+                        </div>
+                        <input type="range" id="exp3-ratio" min="1.0" max="3.0" value="2.0" step="0.1" oninput="updateExp3()" class="w-full accent-slate-700">
+                        <p class="text-[11px] text-slate-500 mt-1">Fe2+ + 2Fe3+ + 8OH- → Fe3O4 + 4H2O</p>
+                    </div>
+
+                    <!-- pH slider -->
+                    <div>
+                        <div class="flex justify-between text-xs font-medium text-slate-700 mb-1">
+                            <span>OH- 첨가에 따른 pH 수준</span>
+                            <span id="exp3-ph-val" class="font-bold text-slate-900">pH 9.8</span>
+                        </div>
+                        <input type="range" id="exp3-ph" min="4.0" max="12.0" value="9.8" step="0.2" oninput="updateExp3()" class="w-full accent-slate-700">
+                    </div>
+
+                    <!-- Magnet Distance Slider -->
+                    <div>
+                        <div class="flex justify-between text-xs font-medium text-slate-700 mb-1">
+                            <span>네오디뮴 자석 위치 (Magnet Distance)</span>
+                            <span id="exp3-mag-val" class="font-bold text-cyan-600">자석 밀착 (0 cm)</span>
+                        </div>
+                        <input type="range" id="exp3-mag" min="0" max="10" value="0" step="1" oninput="updateExp3()" class="w-full accent-cyan-600">
+                    </div>
+
+                    <!-- Readout Box -->
+                    <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-xs space-y-2">
+                        <div class="flex justify-between">
+                            <span class="text-slate-500">생성 침전물 상태:</span>
+                            <span id="exp3-ppt-text" class="font-bold text-slate-900">검은색 Fe3O4 공침 완료</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-slate-500">자기분리 분리 효율:</span>
+                            <span id="exp3-eff-text" class="font-bold text-emerald-600">98.5 %</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-slate-500">상층액 투명도:</span>
+                            <span id="exp3-clear-text" class="font-bold text-slate-700">맑고 투명함 (오염물 흡착)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Simulation Visual (8 cols) -->
+                <div class="lg:col-span-8 space-y-5">
+                    <div class="bg-slate-900 rounded-2xl p-4 border border-slate-800 shadow-md relative">
+                        <div class="flex items-center justify-between mb-3 text-xs text-slate-300">
+                            <span class="font-semibold text-slate-200"><i class="fa-solid fa-magnet text-cyan-400 mr-1.5"></i>공침 반응 및 자기분리(Magnetic Separation) 캔버스</span>
+                            <span id="exp3-status-badge" class="bg-emerald-500/20 text-emerald-300 px-2.5 py-0.5 rounded-full border border-emerald-400/30">자기 분리 진행 중</span>
+                        </div>
+                        <div class="h-64 sm:h-72 w-full relative flex items-center justify-center bg-slate-950/80 rounded-xl border border-slate-800">
+                            <canvas id="exp3-canvas" class="w-full h-full"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Dye Removal UV-Vis Efficiency Chart -->
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                        <h4 class="font-bold text-xs text-slate-700 mb-2">
+                            <i class="fa-solid fa-filter text-slate-700 mr-1.5"></i>자성 산화철 나노입자 수질정화 / 색소 흡착율 (%)
+                        </h4>
+                        <div class="h-44">
+                            <canvas id="exp3-chart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Experiment Report Form 3 -->
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                <h3 class="font-bold text-slate-900 text-sm flex items-center space-x-2 border-b pb-3">
+                    <i class="fa-solid fa-pen-to-square text-slate-700"></i>
+                    <span>실험 3 보고서 작성 (생각해 보기 문항)</span>
+                </h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                    <div>
+                        <label class="block font-medium text-slate-700 mb-1">생각해 보기 3-1</label>
+                        <p class="text-[11px] text-slate-500 mb-1">Fe2+와 Fe3+ 이온의 몰비(1:2) 및 NaOH 염기성 조건이 자성 산화철(Fe3O4) 결정 형성에 미치는 영향을 설명하시오.</p>
+                        <textarea id="report3-obs" rows="3" class="w-full p-2.5 rounded-lg border border-slate-300 focus:ring-2 focus:ring-slate-500 outline-none" placeholder="몰비 1:2 조건 및 pH 9 이상 화학 반응식 기반의 공침 과정을 설명하세요."></textarea>
+                    </div>
+                    <div>
+                        <label class="block font-medium text-slate-700 mb-1">생각해 보기 3-2</label>
+                        <p class="text-[11px] text-slate-500 mb-1">초상자성(Superparamagnetism) 특성 및 외부 자기장에 의한 자기분리(Magnetic Separation)의 응용 가능성을 서술하시오.</p>
+                        <textarea id="report3-analysis" rows="3" class="w-full p-2.5 rounded-lg border border-slate-300 focus:ring-2 focus:ring-slate-500 outline-none" placeholder="잔류 자화가 없는 초상자성 특징과 수질정화, 약물전달, MRI 조영제 응용 방안을 제시하세요."></textarea>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Page 5: SDGs Problem Solving & Design Exploration -->
+        <section id="page-sdgs" class="page-content hidden space-y-6">
+            <!-- Header Banner -->
+            <div class="bg-gradient-to-r from-emerald-800 to-teal-900 text-white p-6 sm:p-8 rounded-3xl shadow-md">
+                <div class="flex items-center space-x-3 mb-2">
+                    <span class="bg-emerald-400/20 text-emerald-200 text-xs font-bold px-3 py-1 rounded-full border border-emerald-300/30">확장 탐구 및 창작 활동</span>
+                    <span class="text-xs text-emerald-200">UN SDGs Sustainable Development Goals</span>
+                </div>
+                <h2 class="text-2xl font-extrabold">SDGs를 위한 문제 해결 탐구 및 디자인·창작</h2>
+                <p class="text-xs sm:text-sm text-emerald-100 mt-1 leading-relaxed">
+                    오늘 실험한 3가지 스마트 나노소재(PNIPAM, 금 나노, 자성 산화철)의 물리화학적 특성을 활용하여 지속가능한 사회 문제 해결책을 디자인하세요.
+                </p>
+            </div>
+
+            <!-- Student Info Input Panel -->
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                <h3 class="font-bold text-slate-900 text-sm border-b pb-2 flex items-center justify-between">
+                    <span><i class="fa-solid fa-user-pen text-emerald-600 mr-2"></i>탐구자 정보</span>
+                    <span class="text-xs text-slate-400">* 교사 대시보드로 실시간 누적 제출됩니다.</span>
+                </h3>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+                    <div>
+                        <label class="block font-medium text-slate-700 mb-1">학생 이름 <span class="text-rose-500">*</span></label>
+                        <input type="text" id="student-name" class="w-full p-2.5 rounded-lg border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none" placeholder="이름을 입력하세요">
+                    </div>
+                    <div>
+                        <label class="block font-medium text-slate-700 mb-1">학번 / 소속 <span class="text-rose-500">*</span></label>
+                        <input type="text" id="student-id" class="w-full p-2.5 rounded-lg border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none" placeholder="학번 및 소속을 입력하세요">
+                    </div>
+                    <div>
+                        <!-- Label & Select Options Updated for Requirement 2 -->
+                        <label class="block font-medium text-slate-700 mb-1">관련 SDG 목표</label>
+                        <select id="student-sdg-target" class="w-full p-2.5 rounded-lg border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none">
+                            <option value="SDG 1">SDG 1. 빈곤 퇴치 (No Poverty)</option>
+                            <option value="SDG 2">SDG 2. 기아 해소 (Zero Hunger)</option>
+                            <option value="SDG 3" selected>SDG 3. 건강과 웰빙 (Good Health and Well-being)</option>
+                            <option value="SDG 4">SDG 4. 양질의 교육 (Quality Education)</option>
+                            <option value="SDG 5">SDG 5. 성평등 (Gender Equality)</option>
+                            <option value="SDG 6">SDG 6. 깨끗한 물과 위생 (Clean Water and Sanitation)</option>
+                            <option value="SDG 7">SDG 7. 모두를 위한 깨끗한 에너지 (Affordable and Clean Energy)</option>
+                            <option value="SDG 8">SDG 8. 좋은 일자리와 경제 성장 (Decent Work and Economic Growth)</option>
+                            <option value="SDG 9">SDG 9. 산업, 혁신 및 인프라 (Industry, Innovation and Infrastructure)</option>
+                            <option value="SDG 10">SDG 10. 불평등 해소 (Reduced Inequalities)</option>
+                            <option value="SDG 11">SDG 11. 지속가능한 도시와 공동체 (Sustainable Cities and Communities)</option>
+                            <option value="SDG 12">SDG 12. 책임감 있는 소비와 생산 (Responsible Consumption and Production)</option>
+                            <option value="SDG 13">SDG 13. 기후변화 대응 (Climate Action)</option>
+                            <option value="SDG 14">SDG 14. 해양 생태계 보전 (Life Below Water)</option>
+                            <option value="SDG 15">SDG 15. 육상 생태계 보전 (Life on Land)</option>
+                            <option value="SDG 16">SDG 16. 평화, 정의 및 제도 (Peace, Justice and Strong Institutions)</option>
+                            <option value="SDG 17">SDG 17. 목표 달성을 위한 파트너십 (Partnerships for the Goals)</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Exploration Form Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Field 1: Topic & Motivation -->
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+                    <h4 class="font-bold text-slate-800 text-sm flex items-center space-x-2">
+                        <span class="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-700 text-xs flex items-center justify-center font-bold">1</span>
+                        <span>탐구 주제 및 동기</span>
+                    </h4>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-700 mb-1">탐구 주제 (Topic)</label>
+                        <input type="text" id="sdg-topic" class="w-full p-2.5 rounded-lg border border-slate-300 text-xs focus:ring-2 focus:ring-emerald-500 outline-none" placeholder="탐구할 주제를 명확하게 작성하세요">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-700 mb-1">탐구 동기 (Motivation)</label>
+                        <textarea id="sdg-motivation" rows="3" class="w-full p-2.5 rounded-lg border border-slate-300 text-xs focus:ring-2 focus:ring-emerald-500 outline-none" placeholder="본 탐구를 시작하게 된 계기와 해결 필요성을 서술하세요."></textarea>
+                    </div>
+                </div>
+
+                <!-- Field 2: Problem Target -->
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+                    <h4 class="font-bold text-slate-800 text-sm flex items-center space-x-2">
+                        <span class="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-700 text-xs flex items-center justify-center font-bold">2</span>
+                        <span>해결하고자 하는 문제 (Problem Statement)</span>
+                    </h4>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-700 mb-1">기존 기술의 한계 및 사회적 문제</label>
+                        <textarea id="sdg-problem" rows="5" class="w-full p-2.5 rounded-lg border border-slate-300 text-xs focus:ring-2 focus:ring-emerald-500 outline-none" placeholder="기존 방식의 문제점과 해결이 필요한 핵심 과제를 기술하세요."></textarea>
+                    </div>
+                </div>
+
+                <!-- Field 3: Solution Design -->
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+                    <h4 class="font-bold text-slate-800 text-sm flex items-center space-x-2">
+                        <span class="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-700 text-xs flex items-center justify-center font-bold">3</span>
+                        <span>해결 방법 및 아이디어 (Design & Solution)</span>
+                    </h4>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-700 mb-1">나노 소재 구상 및 세부 해결 방안</label>
+                        <textarea id="sdg-solution" rows="5" class="w-full p-2.5 rounded-lg border border-slate-300 text-xs focus:ring-2 focus:ring-emerald-500 outline-none" placeholder="소재의 특성을 활용한 구조 및 작동 메커니즘을 상세히 설명하세요."></textarea>
+                    </div>
+                </div>
+
+                <!-- Field 4: Scientific Rationale -->
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+                    <h4 class="font-bold text-slate-800 text-sm flex items-center space-x-2">
+                        <span class="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-700 text-xs flex items-center justify-center font-bold">4</span>
+                        <span>과학적 근거 (Scientific Rationale)</span>
+                    </h4>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-700 mb-1">실험 데이터 및 화학적/물리적 원리 근거</label>
+                        <textarea id="sdg-rationale" rows="5" class="w-full p-2.5 rounded-lg border border-slate-300 text-xs focus:ring-2 focus:ring-emerald-500 outline-none" placeholder="실험에서 확인한 나노 소재 특성에 기반한 타당성을 제시하세요."></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Image Upload Panel for Design Sketches/Photos -->
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                <h4 class="font-bold text-slate-800 text-sm flex items-center justify-between border-b pb-2">
+                    <span class="flex items-center space-x-2">
+                        <i class="fa-solid fa-image text-emerald-600"></i>
+                        <span>탐구 구상도 / 아이디어 스케치 사진 업로드</span>
+                    </span>
+                    <span class="text-xs text-slate-400 font-normal">손으로 그린 스케치나 구상도 이미지 첨부</span>
+                </h4>
+
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+                    <div class="md:col-span-8">
+                        <label class="flex flex-col items-center justify-center w-full h-36 border-2 border-dashed border-emerald-300 rounded-2xl cursor-pointer bg-emerald-50/50 hover:bg-emerald-50 transition-all">
+                            <div class="flex flex-col items-center justify-center pt-5 pb-6 text-emerald-700">
+                                <i class="fa-solid fa-cloud-arrow-up text-3xl mb-2"></i>
+                                <p class="text-xs font-bold mb-1">클릭하여 스케치/구상도 이미지 업로드</p>
+                                <p class="text-[10px] text-slate-500">PNG, JPG, JPEG 이미지 파일 등록 가능</p>
+                            </div>
+                            <input type="file" id="sdg-photo-input" accept="image/*" onchange="handleImageUpload(event)" class="hidden">
+                        </label>
+                    </div>
+
+                    <!-- Image Preview Area -->
+                    <div class="md:col-span-4 flex flex-col items-center justify-center h-36 bg-slate-50 rounded-2xl border border-slate-200 relative overflow-hidden">
+                        <div id="image-placeholder" class="text-center p-3">
+                            <i class="fa-solid fa-file-image text-slate-300 text-3xl mb-1"></i>
+                            <p class="text-xs text-slate-400">업로드된 이미지 미리보기</p>
+                        </div>
+                        <img id="image-preview" class="w-full h-full object-cover hidden rounded-2xl" alt="Design Preview">
+                        <button id="btn-remove-image" onclick="removeUploadedImage()" class="hidden absolute top-2 right-2 bg-rose-500 text-white w-7 h-7 rounded-full text-xs shadow-md hover:bg-rose-600 flex items-center justify-center">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Submit Final Button -->
+            <div class="flex justify-end pt-2">
+                <button onclick="submitFinalReport()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-8 py-3.5 rounded-2xl shadow-lg hover:shadow-xl transition-all flex items-center space-x-2 text-sm sm:text-base">
+                    <i class="fa-solid fa-paper-plane"></i>
+                    <span>전체 실험 보고서 및 SDGs 탐구 제출하기</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- Page 6: Teacher Admin Dashboard Page -->
+        <section id="page-teacher" class="page-content hidden space-y-6">
+            <!-- Admin Header -->
+            <div class="bg-slate-900 text-white p-6 rounded-3xl shadow-lg border border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                    <div class="flex items-center space-x-2">
+                        <span class="bg-amber-400 text-slate-900 text-xs font-extrabold px-2.5 py-0.5 rounded-full">교사 관리자 전용</span>
+                        <span class="text-xs text-slate-400">Science Lab Management Dashboard</span>
+                    </div>
+                    <h2 class="text-2xl font-bold mt-1">학생 보고서 실시간 누적 관리 및 통계 대시보드</h2>
+                    <p class="text-xs text-slate-400 mt-0.5">전체 참가 학생들의 실험 1·2·3 보고서 및 SDGs 탐구 제출 내역을 관리합니다.</p>
+                </div>
+                <div class="flex items-center space-x-3">
+                    <button onclick="exportToCSV()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-2.5 rounded-xl text-xs sm:text-sm shadow-md transition-all flex items-center space-x-2">
+                        <i class="fa-solid fa-file-csv text-base"></i>
+                        <span>CSV 다운로드</span>
+                    </button>
+                    <button onclick="logoutTeacher()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold px-3 py-2.5 rounded-xl text-xs border border-slate-700">
+                        <i class="fa-solid fa-right-from-bracket"></i> 로그아웃
+                    </button>
+                </div>
+            </div>
+
+            <!-- Real-time Submission Stats Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
+                <!-- Card 1: Submission Ratio -->
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm relative overflow-hidden">
+                    <div class="text-xs font-semibold text-slate-500">실시간 제출 현황</div>
+                    <div class="flex items-baseline space-x-2 mt-2">
+                        <span id="stat-submitted" class="text-3xl font-extrabold text-sky-600">0</span>
+                        <span class="text-sm font-semibold text-slate-400">/ <span id="stat-total">20</span> 명</span>
+                    </div>
+                    <div class="mt-3 bg-slate-100 rounded-full h-2 w-full overflow-hidden">
+                        <div id="stat-progress-bar" class="bg-sky-500 h-full rounded-full" style="width: 0%;"></div>
+                    </div>
+                    <span id="stat-percent" class="text-[11px] font-bold text-sky-600 block text-right mt-1">0.0% 제출</span>
+                </div>
+
+                <!-- Card 2: Exp 1 Completion -->
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                    <div class="text-xs font-semibold text-slate-500">실험 1 (PNIPAM) 완료</div>
+                    <div id="stat-exp1-count" class="text-2xl font-bold text-slate-800 mt-2">0명 완료</div>
+                    <p class="text-[11px] text-slate-400 mt-1">온도 감응 및 LCST 해석</p>
+                </div>
+
+                <!-- Card 3: Exp 2 Completion -->
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                    <div class="text-xs font-semibold text-slate-500">실험 2 (금 나노) 완료</div>
+                    <div id="stat-exp2-count" class="text-2xl font-bold text-slate-800 mt-2">0명 완료</div>
+                    <p class="text-[11px] text-slate-400 mt-1">시트르산 환원 및 LSPR</p>
+                </div>
+
+                <!-- Card 4: Exp 3 & SDGs Completion -->
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                    <div class="text-xs font-semibold text-slate-500">SDGs 탐구 창작 완료</div>
+                    <div id="stat-sdgs-count" class="text-2xl font-bold text-emerald-600 mt-2">0명 작성</div>
+                    <p class="text-[11px] text-slate-400 mt-1">융합 나노 디자인</p>
+                </div>
+            </div>
+
+            <!-- Table & Search Filter -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden space-y-4 p-5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <h3 class="font-bold text-slate-900 text-sm flex items-center space-x-2">
+                        <i class="fa-solid fa-list-check text-sky-600"></i>
+                        <span>누적 제출 보고서 목록</span>
+                    </h3>
+                    <div class="flex items-center space-x-2">
+                        <input type="text" id="admin-search" oninput="renderAdminTable()" placeholder="이름 또는 학번 검색..." class="p-2 border border-slate-300 rounded-lg text-xs w-48 focus:ring-2 focus:ring-sky-500 outline-none">
+                        <button onclick="resetMockData()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs px-3 py-2 rounded-lg font-medium border">
+                            <i class="fa-solid fa-rotate"></i> 샘플 데이터 생성
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Submissions Table -->
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs text-slate-700">
+                        <thead class="bg-slate-50 text-slate-500 border-b border-slate-200 font-semibold uppercase">
+                            <tr>
+                                <th class="p-3">#</th>
+                                <th class="p-3">이름 (학번)</th>
+                                <th class="p-3">제출 시각</th>
+                                <th class="p-3">SDG 목표</th>
+                                <th class="p-3">탐구 주제 Summary</th>
+                                <th class="p-3 text-center">첨부 사진</th>
+                                <th class="p-3 text-center">보고서 상세</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-table-body" class="divide-y divide-slate-100">
+                            <!-- JS Populated -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Teacher Auth Password Modal -->
+    <div id="modal-teacher-auth" class="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-100 space-y-4">
+            <div class="text-center">
+                <div class="w-12 h-12 bg-amber-100 text-amber-600 rounded-2xl flex items-center justify-center mx-auto text-xl font-bold mb-2">
+                    <i class="fa-solid fa-lock"></i>
+                </div>
+                <h3 class="font-bold text-slate-900 text-lg">교사 관리자 인증</h3>
+                <p class="text-xs text-slate-500 mt-1">관리자 인증 비밀번호를 입력해주세요.</p>
+            </div>
+
+            <div>
+                <input type="password" id="teacher-pass-input" onkeyup="if(event.key==='Enter') verifyTeacherPassword()" class="w-full p-3 text-center tracking-widest text-lg font-bold border border-slate-300 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none" placeholder="비밀번호 입력">
+                <p id="auth-error-msg" class="text-xs text-rose-500 font-medium text-center mt-2 hidden"><i class="fa-solid fa-triangle-exclamation"></i> 비밀번호가 올바르지 않습니다.</p>
+            </div>
+
+            <div class="flex space-x-2">
+                <button onclick="closeTeacherAuthModal()" class="w-1/2 py-2.5 rounded-xl border border-slate-300 font-semibold text-xs text-slate-600 hover:bg-slate-50">취소</button>
+                <button onclick="verifyTeacherPassword()" class="w-1/2 py-2.5 rounded-xl bg-slate-900 text-white font-semibold text-xs hover:bg-slate-800 shadow-md">인증 확인</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Student Submission View Modal -->
+    <div id="modal-report-view" class="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-2xl w-full p-6 shadow-2xl border border-slate-100 space-y-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center border-b pb-3">
+                <div>
+                    <h3 id="modal-student-title" class="font-bold text-slate-900 text-lg">김다산 학생 (20101)</h3>
+                    <p id="modal-student-time" class="text-xs text-slate-400 mt-0.5">제출 일시: 2026.07.28 14:20</p>
+                </div>
+                <button onclick="closeReportViewModal()" class="text-slate-400 hover:text-slate-600 text-xl p-1"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <div id="modal-report-content" class="space-y-4 text-xs">
+                <!-- JS Populated content -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Core Application JavaScript -->
+    <script>
+        // State variables
+        let uploadedImageData = null;
+        let isTeacherAuth = false;
+        let submissionsList = [];
+
+        // Exp 1 variables
+        let exp1Temp = 20;
+        let exp1Bis = 0.10;
+        let exp1Time = 10;
+        let exp1Chart = null;
+
+        // Exp 2 variables
+        let exp2Citrate = 1.5;
+        let exp2IsHeating = true;
+        let exp2Time = 5;
+        let exp2Chart = null;
+
+        // Exp 3 variables
+        let exp3Ratio = 2.0;
+        let exp3Ph = 9.8;
+        let exp3MagDist = 0;
+        let exp3Chart = null;
+
+        // Animation frames
+        let animExp1, animExp2, animExp3;
+
+        // --- Page Switcher ---
+        function switchPage(pageId) {
+            document.querySelectorAll('.page-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`page-${pageId}`).classList.remove('hidden');
+
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('text-sky-400', 'bg-slate-800');
+                btn.classList.add('text-slate-300');
+            });
+
+            const activeNav = document.getElementById(`nav-${pageId}`);
+            if (activeNav) {
+                activeNav.classList.add('text-sky-400', 'bg-slate-800');
+                activeNav.classList.remove('text-slate-300');
+            }
+
+            document.getElementById('mobile-menu').classList.add('hidden');
+
+            // Trigger canvas redraws on page load
+            setTimeout(() => {
+                if (pageId === 'exp1') { initExp1Chart(); updateExp1(); }
+                if (pageId === 'exp2') { initExp2Chart(); updateExp2(); }
+                if (pageId === 'exp3') { initExp3Chart(); updateExp3(); }
+                if (pageId === 'teacher') { renderAdminTable(); }
+            }, 50);
+        }
+
+        function toggleMobileMenu() {
+            document.getElementById('mobile-menu').classList.toggle('hidden');
+        }
+
+        // --- Image Upload Handler ---
+        function handleImageUpload(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    uploadedImageData = e.target.result;
+                    const preview = document.getElementById('image-preview');
+                    preview.src = uploadedImageData;
+                    preview.classList.remove('hidden');
+                    document.getElementById('image-placeholder').classList.add('hidden');
+                    document.getElementById('btn-remove-image').classList.remove('hidden');
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function removeUploadedImage() {
+            uploadedImageData = null;
+            document.getElementById('sdg-photo-input').value = '';
+            document.getElementById('image-preview').classList.add('hidden');
+            document.getElementById('image-placeholder').classList.remove('hidden');
+            document.getElementById('btn-remove-image').classList.add('hidden');
+        }
+
+        // --- Teacher Auth Modal ---
+        function openTeacherAuthModal() {
+            if (isTeacherAuth) {
+                switchPage('teacher');
+            } else {
+                document.getElementById('modal-teacher-auth').classList.remove('hidden');
+                document.getElementById('teacher-pass-input').focus();
+            }
+        }
+
+        function closeTeacherAuthModal() {
+            document.getElementById('modal-teacher-auth').classList.add('hidden');
+            document.getElementById('auth-error-msg').classList.add('hidden');
+            document.getElementById('teacher-pass-input').value = '';
+        }
+
+        function verifyTeacherPassword() {
+            const pass = document.getElementById('teacher-pass-input').value;
+            if (pass === '1234' || pass === '36.5' || pass === 'nano') { // Simple educator passcode
+                isTeacherAuth = true;
+                closeTeacherAuthModal();
+                switchPage('teacher');
+            } else {
+                document.getElementById('auth-error-msg').classList.remove('hidden');
+            }
+        }
+
+        function logoutTeacher() {
+            isTeacherAuth = false;
+            switchPage('overview');
+        }
+
+        // --- EXP 1 LOGIC ---
+        function updateExp1() {
+            exp1Temp = parseInt(document.getElementById('exp1-temp').value);
+            exp1Bis = parseFloat(document.getElementById('exp1-bis').value);
+            exp1Time = parseInt(document.getElementById('exp1-time').value);
+
+            document.getElementById('exp1-temp-val').innerText = `${exp1Temp} °C`;
+            document.getElementById('exp1-bis-val').innerText = `${exp1Bis.toFixed(2)} g`;
+            document.getElementById('exp1-time-val').innerText = `${exp1Time} 분`;
+
+            const isShrunk = exp1Temp >= 32;
+            const stateText = document.getElementById('exp1-state-text');
+            const opacityText = document.getElementById('exp1-opacity-text');
+            const statusBadge = document.getElementById('exp1-status-badge');
+
+            if (isShrunk) {
+                stateText.innerText = '소수성 수축 (Hydrophobic)';
+                stateText.className = 'font-bold text-rose-500';
+                opacityText.innerText = '불투명 백색 (Opaque)';
+                statusBadge.innerText = '수축 상태 (≥ 32°C)';
+                statusBadge.className = 'bg-rose-500/20 text-rose-300 px-2.5 py-0.5 rounded-full border border-rose-400/30';
+            } else {
+                stateText.innerText = '친수성 팽윤 (Hydrophilic)';
+                stateText.className = 'font-bold text-sky-600';
+                opacityText.innerText = '투명 (Transparent)';
+                statusBadge.innerText = '팽윤 상태 (< 32°C)';
+                statusBadge.className = 'bg-sky-500/20 text-sky-300 px-2.5 py-0.5 rounded-full border border-sky-400/30';
+            }
+
+            // Calculate Dye Release Absorbance
+            let abs = 0.05;
+            if (isShrunk) {
+                const releaseFactor = (exp1Temp - 31) * 0.08 * (exp1Time / 30) * (0.2 / exp1Bis);
+                abs = 0.05 + Math.min(1.2, releaseFactor);
+            } else {
+                abs = 0.05 + (exp1Time / 30) * 0.03;
+            }
+            document.getElementById('exp1-abs-text').innerText = abs.toFixed(3);
+
+            updateExp1Chart(abs);
+            drawExp1Canvas();
+        }
+
+        function resetExp1() {
+            document.getElementById('exp1-temp').value = 20;
+            document.getElementById('exp1-bis').value = 0.10;
+            document.getElementById('exp1-time').value = 10;
+            updateExp1();
+        }
+
+        function initExp1Chart() {
+            const ctx = document.getElementById('exp1-chart').getContext('2d');
+            if (exp1Chart) exp1Chart.destroy();
+
+            exp1Chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: [450, 480, 510, 540, 554, 580, 610, 640],
+                    datasets: [{
+                        label: 'Rhodamine B 흡광 스펙트럼',
+                        data: [0.01, 0.03, 0.1, 0.4, 0.6, 0.3, 0.05, 0.01],
+                        borderColor: '#0284c7',
+                        backgroundColor: 'rgba(2, 132, 199, 0.15)',
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { title: { display: true, text: '파장 Wavelength (nm)', font: { size: 10 } } },
+                        y: { min: 0, max: 1.5, title: { display: true, text: 'Absorbance', font: { size: 10 } } }
+                    }
+                }
+            });
+        }
+
+        function updateExp1Chart(peakAbs) {
+            if (!exp1Chart) return;
+            const curve = [
+                peakAbs * 0.05,
+                peakAbs * 0.15,
+                peakAbs * 0.4,
+                peakAbs * 0.85,
+                peakAbs,
+                peakAbs * 0.6,
+                peakAbs * 0.1,
+                peakAbs * 0.02
+            ];
+            exp1Chart.data.datasets[0].data = curve;
+            exp1Chart.update();
+        }
+
+        function drawExp1Canvas() {
+            const canvas = document.getElementById('exp1-canvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            canvas.width = canvas.parentElement.clientWidth;
+            canvas.height = canvas.parentElement.clientHeight;
+
+            const w = canvas.width;
+            const h = canvas.height;
+            const isShrunk = exp1Temp >= 32;
+
+            ctx.clearRect(0, 0, w, h);
+
+            // Draw Beaker Outline
+            ctx.strokeStyle = '#475569';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(w / 2 - 80, h / 2 - 90, 160, 160);
+
+            // Solution Liquid
+            ctx.fillStyle = isShrunk ? 'rgba(239, 68, 68, 0.25)' : 'rgba(14, 165, 233, 0.15)';
+            ctx.fillRect(w / 2 - 78, h / 2 - 50, 156, 118);
+
+            // Hydrogel Sphere Representation
+            const radius = isShrunk ? (30 - exp1Bis * 20) : (60 - exp1Bis * 30);
+            const gelX = w / 2;
+            const gelY = h / 2 + 10;
+
+            ctx.beginPath();
+            ctx.arc(gelX, gelY, Math.max(15, radius), 0, Math.PI * 2);
+
+            if (isShrunk) {
+                ctx.fillStyle = 'rgba(248, 250, 252, 0.9)'; // Opaque white
+                ctx.shadowColor = 'rgba(239, 68, 68, 0.5)';
+                ctx.shadowBlur = 15;
+            } else {
+                ctx.fillStyle = 'rgba(56, 189, 248, 0.4)'; // Swollen transparent
+                ctx.shadowColor = 'rgba(56, 189, 248, 0.3)';
+                ctx.shadowBlur = 10;
+            }
+            ctx.fill();
+            ctx.shadowBlur = 0;
+
+            // Dye molecules floating out
+            if (isShrunk) {
+                ctx.fillStyle = '#ef4444';
+                for (let i = 0; i < 15; i++) {
+                    const dx = (Math.sin(i * 1.5 + exp1Time) * 60);
+                    const dy = (Math.cos(i * 2.1 + exp1Time) * 40);
+                    ctx.beginPath();
+                    ctx.arc(gelX + dx, gelY + dy, 3, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+        }
+
+        // --- EXP 2 LOGIC ---
+        function setExp2Heat(isHeating) {
+            exp2IsHeating = isHeating;
+            const btnOn = document.getElementById('btn-heat-on');
+            const btnOff = document.getElementById('btn-heat-off');
+
+            if (isHeating) {
+                btnOn.className = 'py-2 rounded-xl bg-amber-500 text-white font-semibold shadow-sm';
+                btnOff.className = 'py-2 rounded-xl border border-slate-300 font-semibold text-slate-600 hover:bg-slate-50';
+            } else {
+                btnOff.className = 'py-2 rounded-xl bg-slate-700 text-white font-semibold shadow-sm';
+                btnOn.className = 'py-2 rounded-xl border border-slate-300 font-semibold text-slate-600 hover:bg-slate-50';
+            }
+            updateExp2();
+        }
+
+        function updateExp2() {
+            exp2Citrate = parseFloat(document.getElementById('exp2-citrate').value);
+            exp2Time = parseInt(document.getElementById('exp2-time').value);
+
+            document.getElementById('exp2-citrate-val').innerText = `${exp2Citrate.toFixed(1)} mL`;
+            document.getElementById('exp2-time-val').innerText = `${exp2Time} 분`;
+
+            // Particle Size inversely related to Citrate
+            const particleSize = Math.round(45 / (exp2Citrate + 0.5));
+            document.getElementById('exp2-size-text').innerText = `${particleSize} nm`;
+
+            // Color & Peak wavelength
+            let colorText = '선명한 루비 붉은색';
+            let lambdaVal = 520;
+
+            if (!exp2IsHeating || exp2Time < 2) {
+                colorText = '투명한 연노랑 (반응 전)';
+                lambdaVal = 300;
+            } else if (particleSize > 30) {
+                colorText = '보라색 / 푸른색 (입자 큼 & 응집)';
+                lambdaVal = 550 + (particleSize - 30) * 3;
+            } else {
+                colorText = '선명한 루비 붉은색 (균일 적정)';
+                lambdaVal = 520;
+            }
+
+            document.getElementById('exp2-color-text').innerText = colorText;
+            document.getElementById('exp2-lambda-text').innerText = `${lambdaVal} nm`;
+
+            updateExp2Chart(lambdaVal, exp2IsHeating && exp2Time >= 2);
+            drawExp2Canvas();
+        }
+
+        function resetExp2() {
+            document.getElementById('exp2-citrate').value = 1.5;
+            document.getElementById('exp2-time').value = 5;
+            setExp2Heat(true);
+        }
+
+        function initExp2Chart() {
+            const ctx = document.getElementById('exp2-chart').getContext('2d');
+            if (exp2Chart) exp2Chart.destroy();
+
+            exp2Chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: [400, 450, 500, 520, 550, 600, 650, 700],
+                    datasets: [{
+                        label: 'AuNP LSPR 흡광 스펙트럼',
+                        data: [0.1, 0.2, 0.8, 1.2, 0.7, 0.2, 0.05, 0.01],
+                        borderColor: '#d97706',
+                        backgroundColor: 'rgba(217, 119, 6, 0.15)',
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { title: { display: true, text: '파장 Wavelength (nm)', font: { size: 10 } } },
+                        y: { min: 0, max: 1.5, title: { display: true, text: 'Absorbance', font: { size: 10 } } }
+                    }
+                }
+            });
+        }
+
+        function updateExp2Chart(peakLambda, hasReacted) {
+            if (!exp2Chart) return;
+            const wavelengths = [400, 450, 500, 520, 550, 600, 650, 700];
+
+            let dataPoints = wavelengths.map(wl => {
+                if (!hasReacted) return 0.05;
+                const dist = Math.abs(wl - peakLambda);
+                return Math.max(0.05, 1.2 * Math.exp(-Math.pow(dist / 40, 2)));
+            });
+
+            exp2Chart.data.datasets[0].data = dataPoints;
+            exp2Chart.update();
+        }
+
+        function drawExp2Canvas() {
+            const canvas = document.getElementById('exp2-canvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            canvas.width = canvas.parentElement.clientWidth;
+            canvas.height = canvas.parentElement.clientHeight;
+
+            const w = canvas.width;
+            const h = canvas.height;
+
+            ctx.clearRect(0, 0, w, h);
+
+            // Beaker
+            ctx.strokeStyle = '#64748b';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(w / 2 - 70, h / 2 - 80, 140, 150);
+
+            // Solution Color mapping
+            let solColor = 'rgba(254, 240, 138, 0.3)'; // Pale yellow
+            if (exp2IsHeating && exp2Time >= 2) {
+                if (exp2Citrate < 0.8) {
+                    solColor = 'rgba(124, 58, 237, 0.6)'; // Purple
+                } else if (exp2Citrate > 2.2) {
+                    solColor = 'rgba(244, 63, 94, 0.5)'; // Soft red
+                } else {
+                    solColor = 'rgba(225, 29, 72, 0.75)'; // Ruby red
+                }
+            }
+
+            ctx.fillStyle = solColor;
+            ctx.fillRect(w / 2 - 68, h / 2 - 40, 136, 108);
+
+            // Heat Bubbles
+            if (exp2IsHeating) {
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
+                for (let i = 0; i < 8; i++) {
+                    const bx = w / 2 - 50 + (i * 14);
+                    const by = h / 2 + 50 - ((Date.now() / 20 + i * 20) % 80);
+                    ctx.beginPath();
+                    ctx.arc(bx, by, 2 + (i % 3), 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+        }
+
+        // --- EXP 3 LOGIC ---
+        function updateExp3() {
+            exp3Ratio = parseFloat(document.getElementById('exp3-ratio').value);
+            exp3Ph = parseFloat(document.getElementById('exp3-ph').value);
+            exp3MagDist = parseInt(document.getElementById('exp3-mag').value);
+
+            document.getElementById('exp3-ratio-val').innerText = `1 : ${exp3Ratio.toFixed(1)}`;
+            document.getElementById('exp3-ph-val').innerText = `pH ${exp3Ph.toFixed(1)}`;
+
+            let magText = `${exp3MagDist} cm 거리`;
+            if (exp3MagDist === 0) magText = '자석 밀착 (0 cm)';
+            document.getElementById('exp3-mag-val').innerText = magText;
+
+            // Precipitation & Separation Efficiency
+            const isIdealPh = exp3Ph >= 8.5 && exp3Ph <= 11.5;
+            const isIdealRatio = Math.abs(exp3Ratio - 2.0) <= 0.3;
+
+            let pptText = '검은색 Fe3O4 공침 완료';
+            if (!isIdealPh) pptText = '불완전 공침 (pH 조절 필요)';
+            else if (!isIdealRatio) pptText = '붉은색 갈색 불순물 혼합';
+
+            let efficiency = 0;
+            if (isIdealPh) {
+                const magPower = Math.max(0, 10 - exp3MagDist) / 10;
+                efficiency = magPower * 98.5;
+            }
+
+            document.getElementById('exp3-ppt-text').innerText = pptText;
+            document.getElementById('exp3-eff-text').innerText = `${efficiency.toFixed(1)} %`;
+
+            updateExp3Chart(efficiency);
+            drawExp3Canvas();
+        }
+
+        function resetExp3() {
+            document.getElementById('exp3-ratio').value = 2.0;
+            document.getElementById('exp3-ph').value = 9.8;
+            document.getElementById('exp3-mag').value = 0;
+            updateExp3();
+        }
+
+        function initExp3Chart() {
+            const ctx = document.getElementById('exp3-chart').getContext('2d');
+            if (exp3Chart) exp3Chart.destroy();
+
+            exp3Chart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['0분', '2분', '4분', '6분', '8분', '10분'],
+                    datasets: [{
+                        label: '수질 오염 색소 제거율 (%)',
+                        data: [0, 20, 50, 80, 95, 98.5],
+                        backgroundColor: '#1e293b',
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { min: 0, max: 100, title: { display: true, text: '제거율 (%)', font: { size: 10 } } }
+                    }
+                }
+            });
+        }
+
+        function updateExp3Chart(maxEff) {
+            if (!exp3Chart) return;
+            const effSteps = [0, maxEff * 0.2, maxEff * 0.5, maxEff * 0.8, maxEff * 0.95, maxEff];
+            exp3Chart.data.datasets[0].data = effSteps;
+            exp3Chart.update();
+        }
+
+        function drawExp3Canvas() {
+            const canvas = document.getElementById('exp3-canvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            canvas.width = canvas.parentElement.clientWidth;
+            canvas.height = canvas.parentElement.clientHeight;
+
+            const w = canvas.width;
+            const h = canvas.height;
+
+            ctx.clearRect(0, 0, w, h);
+
+            // Beaker
+            const bX = w / 2 - 60;
+            const bY = h / 2 - 80;
+            ctx.strokeStyle = '#64748b';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(bX, bY, 120, 150);
+
+            // Fluid
+            const isSeparated = exp3MagDist <= 2 && exp3Ph >= 8.5;
+            ctx.fillStyle = isSeparated ? 'rgba(224, 242, 254, 0.4)' : 'rgba(30, 41, 59, 0.7)';
+            ctx.fillRect(bX + 2, bY + 30, 116, 118);
+
+            // Magnet Representation
+            if (exp3MagDist < 10) {
+                const magX = bX + 120 + (exp3MagDist * 8);
+                ctx.fillStyle = '#ef4444'; // Red Magnet North
+                ctx.fillRect(magX, bY + 40, 20, 30);
+                ctx.fillStyle = '#3b82f6'; // Blue Magnet South
+                ctx.fillRect(magX, bY + 70, 20, 30);
+            }
+
+            // Magnetic Nanoparticles
+            ctx.fillStyle = '#0f172a';
+            if (isSeparated) {
+                // Attracted to the right side near magnet
+                for (let i = 0; i < 40; i++) {
+                    const px = bX + 110 - (Math.random() * 15);
+                    const py = bY + 35 + (Math.random() * 100);
+                    ctx.beginPath();
+                    ctx.arc(px, py, 2.5, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            } else {
+                // Dispersed in solution
+                for (let i = 0; i < 40; i++) {
+                    const px = bX + 10 + (Math.random() * 100);
+                    const py = bY + 35 + (Math.random() * 110);
+                    ctx.beginPath();
+                    ctx.arc(px, py, 2.5, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+        }
+
+        // --- Report Submission Logic ---
+        function submitFinalReport() {
+            const name = document.getElementById('student-name').value.trim();
+            const id = document.getElementById('student-id').value.trim();
+
+            if (!name || !id) {
+                alert('학생 이름과 학번/소속을 입력해 주세요.');
+                return;
+            }
+
+            const submission = {
+                id: Date.now(),
+                name: name,
+                studentId: id,
+                sdgTarget: document.getElementById('student-sdg-target').value,
+                time: new Date().toLocaleString('ko-KR'),
+                exp1Obs: document.getElementById('report1-obs').value,
+                exp1Analysis: document.getElementById('report1-analysis').value,
+                exp2Obs: document.getElementById('report2-obs').value,
+                exp2Analysis: document.getElementById('report2-analysis').value,
+                exp3Obs: document.getElementById('report3-obs').value,
+                exp3Analysis: document.getElementById('report3-analysis').value,
+                sdgTopic: document.getElementById('sdg-topic').value,
+                sdgMotivation: document.getElementById('sdg-motivation').value,
+                sdgProblem: document.getElementById('sdg-problem').value,
+                sdgSolution: document.getElementById('sdg-solution').value,
+                sdgRationale: document.getElementById('sdg-rationale').value,
+                photoData: uploadedImageData
+            };
+
+            submissionsList.unshift(submission);
+            alert(`${name} 학생의 전체 실험 및 SDGs 탐구 보고서 제출이 완료되었습니다!`);
+
+            // Clear input fields
+            document.getElementById('student-name').value = '';
+            document.getElementById('student-id').value = '';
+            removeUploadedImage();
+
+            // Switch to teacher dashboard view or overview
+            switchPage('overview');
+        }
+
+        // --- Admin Dashboard Table ---
+        function renderAdminTable() {
+            const tbody = document.getElementById('admin-table-body');
+            const search = document.getElementById('admin-search').value.toLowerCase();
+            tbody.innerHTML = '';
+
+            const filtered = submissionsList.filter(s =>
+                s.name.toLowerCase().includes(search) || s.studentId.toLowerCase().includes(search)
+            );
+
+            // Update stats
+            document.getElementById('stat-submitted').innerText = submissionsList.length;
+            const pct = (submissionsList.length / 20) * 100;
+            document.getElementById('stat-percent').innerText = `${pct.toFixed(1)}% 제출`;
+            document.getElementById('stat-progress-bar').style.width = `${Math.min(100, pct)}%`;
+            document.getElementById('stat-exp1-count').innerText = `${submissionsList.length}명 완료`;
+            document.getElementById('stat-exp2-count').innerText = `${submissionsList.length}명 완료`;
+            document.getElementById('stat-sdgs-count').innerText = `${submissionsList.length}명 작성`;
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="text-center p-6 text-slate-400">제출된 보고서 내역이 없습니다.</td></tr>`;
+                return;
+            }
+
+            filtered.forEach((sub, index) => {
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50 transition-all';
+                tr.innerHTML = `
+                    <td class="p-3 font-semibold text-slate-400">${filtered.length - index}</td>
+                    <td class="p-3 font-bold text-slate-800">${sub.name} <span class="text-slate-400 font-normal">(${sub.studentId})</span></td>
+                    <td class="p-3 text-slate-500">${sub.time}</td>
+                    <td class="p-3"><span class="bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded font-semibold border border-emerald-200">${sub.sdgTarget}</span></td>
+                    <td class="p-3 text-slate-600 truncate max-w-xs">${sub.sdgTopic || '주제 미작성'}</td>
+                    <td class="p-3 text-center">
+                        ${sub.photoData ? `<img src="${sub.photoData}" class="w-8 h-8 object-cover rounded-lg mx-auto border shadow-sm" alt="Sketch">` : `<span class="text-slate-300">-</span>`}
+                    </td>
+                    <td class="p-3 text-center">
+                        <button onclick="viewReportDetail(${sub.id})" class="bg-sky-500 hover:bg-sky-600 text-white text-xs px-2.5 py-1 rounded-lg transition-all font-semibold shadow-sm">
+                            상세 보기
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function viewReportDetail(subId) {
+            const sub = submissionsList.find(s => s.id === subId);
+            if (!sub) return;
+
+            document.getElementById('modal-student-title').innerText = `${sub.name} 학생 (${sub.studentId})`;
+            document.getElementById('modal-student-time').innerText = `제출 일시: ${sub.time} | 대표 SDG: ${sub.sdgTarget}`;
+
+            const container = document.getElementById('modal-report-content');
+            container.innerHTML = `
+                <div class="bg-slate-50 p-3 rounded-xl border space-y-2">
+                    <h5 class="font-bold text-sky-700">실험 1. PNIPAM 하이드로젤</h5>
+                    <p><strong>생각해 보기 1-1:</strong> ${sub.exp1Obs || '미작성'}</p>
+                    <p><strong>생각해 보기 1-2:</strong> ${sub.exp1Analysis || '미작성'}</p>
+                </div>
+                <div class="bg-slate-50 p-3 rounded-xl border space-y-2">
+                    <h5 class="font-bold text-amber-700">실험 2. 금 나노입자 (AuNP)</h5>
+                    <p><strong>생각해 보기 2-1:</strong> ${sub.exp2Obs || '미작성'}</p>
+                    <p><strong>생각해 보기 2-2:</strong> ${sub.exp2Analysis || '미작성'}</p>
+                </div>
+                <div class="bg-slate-50 p-3 rounded-xl border space-y-2">
+                    <h5 class="font-bold text-slate-800">실험 3. 자성 산화철 (Fe3O4)</h5>
+                    <p><strong>생각해 보기 3-1:</strong> ${sub.exp3Obs || '미작성'}</p>
+                    <p><strong>생각해 보기 3-2:</strong> ${sub.exp3Analysis || '미작성'}</p>
+                </div>
+                <div class="bg-emerald-50/50 p-3 rounded-xl border border-emerald-200 space-y-2">
+                    <h5 class="font-bold text-emerald-800">SDGs 문제해결 및 디자인 탐구</h5>
+                    <p><strong>탐구 주제:</strong> ${sub.sdgTopic || '미작성'}</p>
+                    <p><strong>탐구 동기:</strong> ${sub.sdgMotivation || '미작성'}</p>
+                    <p><strong>해결 과제:</strong> ${sub.sdgProblem || '미작성'}</p>
+                    <p><strong>해결 아이디어:</strong> ${sub.sdgSolution || '미작성'}</p>
+                    <p><strong>과학적 근거:</strong> ${sub.sdgRationale || '미작성'}</p>
+                    ${sub.photoData ? `<div class="mt-2"><p class="font-bold mb-1">첨부 구상도 스케치:</p><img src="${sub.photoData}" class="max-h-48 rounded-xl border shadow-sm"></div>` : ''}
+                </div>
+            `;
+
+            document.getElementById('modal-report-view').classList.remove('hidden');
+        }
+
+        function closeReportViewModal() {
+            document.getElementById('modal-report-view').classList.add('hidden');
+        }
+
+        function exportToCSV() {
+            if (submissionsList.length === 0) {
+                alert('다운로드할 제출 데이터가 없습니다.');
+                return;
+            }
+
+            let csvContent = "data:text/csv;charset=utf-8,\uFEFF";
+            csvContent += "이름,학번,제출시각,SDG목표,탐구주제,Exp1_Q1,Exp1_Q2,Exp2_Q1,Exp2_Q2,Exp3_Q1,Exp3_Q2,SDG동기,SDG문제,SDG해결안,과학적근거\n";
+
+            submissionsList.forEach(s => {
+                const row = [
+                    `"${s.name}"`,
+                    `"${s.studentId}"`,
+                    `"${s.time}"`,
+                    `"${s.sdgTarget}"`,
+                    `"${(s.sdgTopic || '').replace(/"/g, '""')}"`,
+                    `"${(s.exp1Obs || '').replace(/"/g, '""')}"`,
+                    `"${(s.exp1Analysis || '').replace(/"/g, '""')}"`,
+                    `"${(s.exp2Obs || '').replace(/"/g, '""')}"`,
+                    `"${(s.exp2Analysis || '').replace(/"/g, '""')}"`,
+                    `"${(s.exp3Obs || '').replace(/"/g, '""')}"`,
+                    `"${(s.exp3Analysis || '').replace(/"/g, '""')}"`,
+                    `"${(s.sdgMotivation || '').replace(/"/g, '""')}"`,
+                    `"${(s.sdgProblem || '').replace(/"/g, '""')}"`,
+                    `"${(s.sdgSolution || '').replace(/"/g, '""')}"`,
+                    `"${(s.sdgRationale || '').replace(/"/g, '""')}"`
+                ].join(",");
+                csvContent += row + "\n";
+            });
+
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", `SDGs_나노과학_보고서_누적제출_${Date.now()}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        function resetMockData() {
+            submissionsList = [
+                {
+                    id: 101,
+                    name: "김다산",
+                    studentId: "20101",
+                    sdgTarget: "SDG 3",
+                    time: "2026.07.28 10:15",
+                    exp1Obs: "KPS는 중합 반응을 개시하는 라디칼 생성 역할을 하며, TEMED는 반응 활성화 촉매 역할을 수행합니다.",
+                    exp1Analysis: "32°C LCST 이상에서는 수소결합이 약화되고 소수성 상호작용이 우세해져 하이드로젤이 수축하며 약물을 방출합니다.",
+                    exp2Obs: "시트르산 투입량이 많을수록 핵생성이 늘어나 금 나노입자의 크기가 작아지고 루비 붉은색을 띱니다.",
+                    exp2Analysis: "금 나노입자 표면의 자유전자가 특정 파장의 빛과 공명하는 LSPR 현상으로 520nm 부근에서 흡광 피크가 나타납니다.",
+                    exp3Obs: "Fe2+와 Fe3+가 1:2 몰비로 NaOH 염기성 환경에서 공침하여 검은색 Fe3O4 결정이 형성됩니다.",
+                    exp3Analysis: "초상자성 특성에 의해 외부 자기장을 가하면 빠르게 이끌려 분리되고 자석을 제거하면 자성을 잃습니다.",
+                    sdgTopic: "열 감응 PNIPAM 및 자성산화철 복합 나노로봇 기반 표적 항암 치료",
+                    sdgMotivation: "기존 항암 치료의 전신 부작용을 줄이고 암 조직만을 선택적으로 공격하는 스마트 약물전달체 설계",
+                    sdgProblem: "정상 세포 파괴 부작용 및 항암제의 낮은 전달 효율성 극복 필요",
+                    sdgSolution: "자성 산화철로 병변 위치까지 유도한 후, 근적외선 온열로 PNIPAM 스위치를 작동시켜 항암제를 방출함",
+                    sdgRationale: "LCST 상전이 원리와 초상자성 유도 메커니즘을 융합하여 정밀 제어가 가능함",
+                    photoData: null
+                }
+            ];
+            renderAdminTable();
+        }
+
+        // --- Window Initialization ---
+        window.onload = function() {
+            resetMockData();
+            switchPage('overview');
+        };
+    </script>
+</body>
+</html>
